@@ -12,6 +12,8 @@ Every release on the [Releases](https://github.com/naihe2010/fcsplayer-releases/
 - `fcsplayer-<version>-x86_64.AppImage` — Linux, needs libmpv installed (`mpv-libs` on Fedora, `libmpv2` on Debian/Ubuntu)
 - `fcsplayer-<version>-windows-x64-setup.exe` — Windows
 
+The two "Source code" archives GitHub adds to every release are automatic copies of this README; fcsplayer's source is not published here.
+
 An installed copy upgrades itself from Settings → About → Check for updates, or from the terminal with `fcsplayer -upgrade`.
 
 ## Command line
