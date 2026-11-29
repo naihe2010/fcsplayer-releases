@@ -1,5 +1,7 @@
 # fcsplayer
 
+Website: https://naihe2010.github.io/fcsplayer-releases/
+
 An audio and video player that analyzes media offline to find silence and non-voice segments, and can play only the spoken parts or loop the spoken clips.
 
 ## Download
