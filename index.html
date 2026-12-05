@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fcsplayer</title>
+<meta name="description" content="Play local audio and video offline, or connect cloud drives, podcasts and live streams. fcsplayer stores your library and playback history on your device.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700;900&family=Noto+Sans+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700;900&display=swap">
+<style>
+:root {
+  --bg: #0F1117;
+  --bg-raised: #161925;
+  --line: #262A3A;
+  --fg: #ECEAF4;
+  --fg-dim: #9A98AE;
+  --violet: #8B5CF6;
+  --pink: #EC4899;
+  --amber: #F59E0B;
+  --grad: linear-gradient(100deg, #8B5CF6 0%, #EC4899 48%, #F59E0B 100%);
+  --font-display: "Noto Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-body: "Noto Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #FBFAFD;
+    --bg-raised: #FFFFFF;
+    --line: #E4E1EE;
+    --fg: #17151F;
+    --fg-dim: #5F5B72;
+    --violet: #6D28D9;
+    --pink: #DB2777;
+    --amber: #C2410C;
+    --grad: linear-gradient(100deg, #6D28D9 0%, #DB2777 50%, #D97706 100%);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #FBFAFD;
+  --bg-raised: #FFFFFF;
+  --line: #E4E1EE;
+  --fg: #17151F;
+  --fg-dim: #5F5B72;
+  --violet: #6D28D9;
+  --pink: #DB2777;
+  --amber: #C2410C;
+  --grad: linear-gradient(100deg, #6D28D9 0%, #DB2777 50%, #D97706 100%);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 6px; }
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}
+.nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.nav .wrap {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-block: 14px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-size: 18px;
+}
+.brand-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6D28D9, #DB2777 45%, #F59E0B);
+  display: grid;
+  place-items: center;
+}
+.brand-tile span {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #0F1117;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+.nav-links {
+  display: flex;
+  gap: 22px;
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--fg-dim);
+}
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--fg); }
+.lang {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.lang button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg-dim);
+  background: none;
+  border: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--bg-raised); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+
+.hero { padding-block: 72px 40px; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(44px, 8vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  margin: 14px 0 0;
+  text-wrap: balance;
+  max-width: 12ch;
+}
+h1 em {
+  font-style: normal;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lede {
+  font-size: clamp(18px, 2vw, 21px);
+  color: var(--fg-dim);
+  max-width: 56ch;
+  margin: 22px 0 0;
+}
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-top: 32px;
+}
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #fff;
+  background: var(--grad);
+  padding: 14px 22px;
+  border-radius: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--pink) 70%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--pink) 85%, transparent); }
+.btn-primary small {
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: .85;
+  font-variant-numeric: tabular-nums;
+}
+.link-quiet { color: var(--fg-dim); text-decoration: none; font-size: 15px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.link-quiet:hover { color: var(--fg); }
+
+.pillars {
+  margin-top: 56px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.pillar { background: var(--bg-raised); padding: 26px 24px 28px; min-width: 0; }
+.pillar svg { width: 28px; height: 28px; stroke: var(--pink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pillar h3 { font-size: 21px; letter-spacing: -0.02em; margin: 14px 0 8px; }
+.pillar p { color: var(--fg-dim); margin: 0; font-size: 15px; }
+.pillars-foot {
+  margin: 20px 0 0;
+  font-size: 17px;
+  color: var(--fg-dim);
+}
+.pillars-foot b {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+section { padding-block: 88px 0; }
+.cloud {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 40px 56px;
+  align-items: center;
+}
+.cloud-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  min-width: 0;
+}
+.drives { display: flex; flex-wrap: wrap; gap: 8px; }
+.drives span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.cloud-points { list-style: none; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.cloud-points li { display: flex; gap: 12px; align-items: baseline; color: var(--fg-dim); font-size: 16px; }
+.cloud-points li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--grad); transform: translateY(-1px); }
+.section-head { max-width: 640px; }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(30px, 4.4vw, 46px);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  margin: 10px 0 0;
+  text-wrap: balance;
+}
+.section-head p { color: var(--fg-dim); margin: 16px 0 0; }
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 32px;
+  margin-top: 48px;
+}
+.feature { min-width: 0; }
+.feature svg { width: 26px; height: 26px; stroke: var(--violet); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.feature h3 { font-size: 17px; margin: 12px 0 6px; letter-spacing: -0.01em; }
+.feature p { margin: 0; color: var(--fg-dim); font-size: 15px; }
+
+.cli {
+  margin-top: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px;
+  align-items: center;
+}
+.cli h3 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 10px; }
+.cli p { color: var(--fg-dim); margin: 0; }
+.term {
+  background: #0B0D13;
+  color: #D9D6E6;
+  border: 1px solid #262A3A;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-x: auto;
+  min-width: 0;
+}
+.term-bar { display: flex; gap: 6px; padding: 12px 14px; border-bottom: 1px solid #1E2130; }
+.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2A2E3F; }
+.term pre { margin: 0; padding: 16px 18px 18px; white-space: pre; }
+.term .p { color: #EC4899; }
+.term .c { color: #6F6C84; }
+
+.downloads {
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.dl {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 8px 28px;
+  align-items: center;
+  padding-block: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.dl h3 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.dl-meta { min-width: 0; }
+.dl-file {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--fg-dim);
+  overflow-wrap: anywhere;
+}
+.dl-note { font-size: 15px; color: var(--fg-dim); margin-top: 2px; }
+.dl-get {
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dl-get:hover { border-color: var(--pink); }
+.dl.is-yours .dl-get { background: var(--grad); color: #fff; border-color: transparent; }
+.yours-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--pink);
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+.release-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--fg-dim);
+}
+
+footer {
+  margin-top: 110px;
+  border-top: 1px solid var(--line);
+}
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-block: 28px 40px;
+  font-size: 14px;
+  color: var(--fg-dim);
+}
+footer a { text-decoration: none; }
+footer a:hover { color: var(--fg); }
+
+@media (max-width: 900px) {
+  .features, .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cloud { grid-template-columns: minmax(0, 1fr); }
+  .cli { grid-template-columns: minmax(0, 1fr); }
+  .nav-links { display: none; }
+  .lang { margin-left: auto; }
+}
+@media (max-width: 720px) {
+  .dl { grid-template-columns: minmax(0, 1fr) auto; }
+  .dl-meta { grid-column: 1 / -1; grid-row: 2; }
+  .hero { padding-block: 48px 24px; }
+  section { padding-block: 64px 0; }
+}
+@media (max-width: 480px) {
+  .features, .pillars { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn-primary { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="fcsplayer">
+      <span class="brand-tile" aria-hidden="true"><span><svg viewBox="0 0 10 10" width="9" height="9"><path d="M2.5 1.5l6 3.5-6 3.5z" fill="#fff"/></svg></span></span>
+      fcsplayer
+    </a>
+    <nav class="nav-links" aria-label="Sections" data-i18n-label="sections">
+      <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
+      <a href="#cloud" data-i18n="navCloud">Cloud drives</a>
+      <a href="#features" data-i18n="navFeatures">Features</a>
+      <a href="#download" data-i18n="navDownload">Download</a>
+      <a href="https://github.com/naihe2010/fcsplayer-releases">GitHub</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language" data-i18n-label="language">
+      <button type="button" id="lang-en" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" id="lang-zh" data-lang="zh" aria-pressed="false">中文</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div class="eyebrow" data-i18n="eyebrow">Audio and video player</div>
+    <h1 data-i18n-html="title">What you play stays <em>yours.</em></h1>
+    <p class="lede" data-i18n="lede">fcsplayer plays your files, network drives, podcasts and live streams entirely on your device. Local playback works offline, and you can use the player without a fcsplayer account.</p>
+    <div class="cta-row">
+      <a class="btn-primary" id="cta" href="#download">
+        <span id="cta-label">Download fcsplayer</span>
+        <small id="cta-meta"></small>
+      </a>
+      <a class="link-quiet" href="#download" data-i18n="otherPlatforms">All downloads</a>
+    </div>
+
+    <div class="pillars" id="privacy">
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><path d="M3 3l18 18"/></svg>
+        <h3 data-i18n="p1Title">Offline</h3>
+        <p data-i18n="p1Body">Play local and downloaded files, resume where you left off, and analyze audio offline.</p>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M3 3l18 18"/></svg>
+        <h3 data-i18n="p2Title">No login</h3>
+        <p data-i18n="p2Body">No fcsplayer account, no sign-up, no email address. Install it and press play.</p>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/><path d="M3 3l18 18"/></svg>
+        <h3 data-i18n="p3Title">No cloud</h3>
+        <p data-i18n="p3Body">There is no fcsplayer server. Your library, history and settings live on your device and nowhere else.</p>
+      </div>
+      <div class="pillar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="9.5" cy="13.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M3 3l18 18"/></svg>
+        <h3 data-i18n="p4Title">No AI agent</h3>
+        <p data-i18n="p4Body">Nothing watches what you play, summarizes it, or sends it to a model online.</p>
+      </div>
+    </div>
+    <p class="pillars-foot" data-i18n="pillarsFoot">Online features connect directly to the services that provide your streams, downloads and media details.</p>
+  </div>
+
+  <section id="cloud">
+    <div class="wrap cloud">
+      <div class="section-head">
+        <div class="eyebrow" data-i18n="cloudEyebrow">Cloud drives</div>
+        <h2 data-i18n="cloudTitle">Your cloud drives, without their players.</h2>
+        <p data-i18n="cloudBody">Sign in to Quark, Baidu, Aliyun Drive or 115 once, or point fcsplayer at WebDAV, AList or SMB, and the videos and music you keep there play like local files. Their apps, with the ads and the membership pop-ups, stay closed.</p>
+      </div>
+      <div class="cloud-card">
+        <div class="drives">
+          <span data-i18n="driveQuark">Quark</span>
+          <span data-i18n="driveBaidu">Baidu Netdisk</span>
+          <span data-i18n="driveAliyun">Aliyun Drive</span>
+          <span>115</span>
+          <span>WebDAV</span>
+          <span>AList / OpenList</span>
+          <span>SMB</span>
+        </div>
+        <ul class="cloud-points">
+          <li data-i18n="cloudPoint1">No ads, no pop-ups, no upsell before the video starts.</li>
+          <li data-i18n="cloudPoint2">Stream files as you play or download them for offline playback.</li>
+          <li data-i18n="cloudPoint3">Choose subtitles and audio tracks, view posters and resume playback just as you would with local files.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow" data-i18n="featEyebrow">Features</div>
+        <h2 data-i18n="featTitle">One player for everything you listen to and watch.</h2>
+        <p data-i18n="skipDuration">A 90-second opening can start at a different time in every episode. In full screen, choose “Set skip duration” when the opening begins and save it when it ends. In any episode in the same folder, tap the second skip button to jump 90 seconds ahead from your current position.</p>
+      </div>
+      <div class="features">
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l4 2-4 2z"/><path d="M8 20h8"/></svg>
+          <h3 data-i18n="f1Title">Video, full screen</h3>
+          <p data-i18n="f1Body">Your subtitle and audio track choices carry over to the next episode. Turn on “Auto-skip intro” at the end of the opening to start new episodes at that point.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16"/><path d="M17 4v16"/><path d="M3 9h4"/><path d="M3 15h4"/><path d="M17 9h4"/><path d="M17 15h4"/></svg>
+          <h3 data-i18n="f2Title">Plays almost anything</h3>
+          <p data-i18n="f2Body">MKV and MP4, FLAC, AC-3 and DTS audio, embedded subtitles: libmpv and FFmpeg handle the files other players refuse.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="3"/><path d="M7.8 15.2a6 6 0 1 1 8.4 0"/><path d="M5 18a10 10 0 1 1 14 0"/><path d="M12 14v7"/></svg>
+          <h3 data-i18n="f3Title">Podcasts, radio, live TV</h3>
+          <p data-i18n="f3Body">Search iTunes, fyyd, Radio Browser, SomaFM, iptv-org and more. Subscribe to a show or star a station in one tap.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+          <h3 data-i18n="f4Title">Offline when you need it</h3>
+          <p data-i18n="f4Body">Download a file or folder before you travel. With Wi-Fi only enabled, the app asks before using mobile data.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <h3 data-i18n="f5Title">Made for the remote</h3>
+          <p data-i18n="f5Body">The same app runs on Android TV, with every row and button reachable from the D-pad.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <h3 data-i18n="f6Title">Posters and cast</h3>
+          <p data-i18n="f6Body">Browse posters, plot summaries and cast lists for films and series. Add a TMDB API key for more details.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+          <h3 data-i18n="f7Title">Picks up where you left off</h3>
+          <p data-i18n="f7Body">Every file remembers its position, and recently played items wait on the home screen.</p>
+        </div>
+        <div class="feature">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2"/><path d="M7 8v8"/><path d="M11 5v14"/><path d="M15 9v6"/><path d="M19 12h2"/></svg>
+          <h3 data-i18n="f8Title">Skips the silence</h3>
+          <p data-i18n="f8Body">An optional on-device analysis finds silence and parts without a voice, so a folder can play only the talking.</p>
+        </div>
+      </div>
+
+      <div class="cli">
+        <div>
+          <h3 data-i18n="cliTitle">A player for the terminal too</h3>
+          <p data-i18n="cliBody">Play files with familiar MPlayer options and keyboard shortcuts. The player exits when the playlist ends.</p>
+        </div>
+        <div class="term" aria-label="Terminal example" data-i18n-label="terminalExample">
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre><span class="p">$</span> fcsplayer -fs -ss 1:30 -speed 1.25 talk.mkv
+<span class="p">$</span> fcsplayer -shuffle -loop 0 ~/Podcasts/
+<span class="p">$</span> fcsplayer -upgrade
+<span class="c">Current version: 0.3.2. Latest version: 0.4.0.</span>
+<span class="c">fcsplayer-0.4.0-x86_64.AppImage  19 MiB / 19 MiB  100%</span>
+<span class="c">Installed 0.4.0</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow" data-i18n="dlEyebrow">Download</div>
+        <h2 data-i18n="dlTitle">Free downloads and in-app updates</h2>
+        <p data-i18n="dlBody">Check for a new version in Settings › About › Check for updates, or run fcsplayer -upgrade in a terminal.</p>
+      </div>
+      <div class="downloads" id="downloads"></div>
+      <div class="release-line">
+        <span id="release-version"></span>
+        <a class="link-quiet" id="release-notes" href="https://github.com/naihe2010/fcsplayer-releases/releases" data-i18n="releaseNotes">Release notes and older versions</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span data-i18n="footerLeft">fcsplayer. No player account required.</span>
+    <a href="https://github.com/naihe2010/fcsplayer-releases">github.com/naihe2010/fcsplayer-releases</a>
+  </div>
+</footer>
+
+<script>
+const strings = {
+  en: {},
+  zh: {
+    sections: "页面导航",
+    language: "语言",
+    terminalExample: "终端示例",
+    navPrivacy: "隐私",
+    navCloud: "网盘",
+    cloudEyebrow: "网盘播放",
+    cloudTitle: "播放你的网盘，不用它们的播放器。",
+    cloudBody: "登录一次夸克、百度网盘、阿里云盘或 115，或者连接 WebDAV、AList、SMB，存在那里的视频和音乐就能像本地文件一样播放。带广告和会员弹窗的官方应用，不用再打开。",
+    driveQuark: "夸克网盘",
+    driveBaidu: "百度网盘",
+    driveAliyun: "阿里云盘",
+    cloudPoint1: "没有广告，没有弹窗，播放前没有开会员的推销。",
+    cloudPoint2: "边播边缓存，也可以下载好离线看。",
+    cloudPoint3: "字幕、音轨、海报和续播，和本地文件完全一样。",
+    navFeatures: "功能",
+    navDownload: "下载",
+    eyebrow: "音视频播放器",
+    title: "你播放的内容，<em>只属于你。</em>",
+    lede: "fcsplayer 在你的设备上播放本地文件、网盘、播客和直播。本地文件可以离线播放，无需注册 fcsplayer 账号。",
+    otherPlatforms: "所有下载",
+    p1Title: "离线",
+    p1Body: "本地文件和已下载的文件无需联网即可播放、续播和分析。",
+    p2Title: "无需登录",
+    p2Body: "没有 fcsplayer 账号，不用注册，不要邮箱。安装后直接播放。",
+    p3Title: "没有云端",
+    p3Body: "fcsplayer 没有服务器。你的媒体库、历史和设置只保存在你的设备上。",
+    p4Title: "没有 AI 智能体",
+    p4Body: "没有任何东西监视你播放的内容、为它做总结，或把它发给在线模型。",
+    pillarsFoot: "在线播放、下载和获取媒体信息时，应用会直接连接相应的服务。",
+    featEyebrow: "功能",
+    featTitle: "一个播放器，听的看的都在这里。",
+    skipDuration: "同样是 90 秒的片头，每集出现的时间可能不同。全屏播放时，在片头开始时点“设置跳过时长”，到片头结束时保存。播放同一文件夹里的任何一集时，点第二个跳过按钮，就能从当前位置向前跳 90 秒。",
+    f1Title: "全屏视频",
+    f1Body: "字幕和音轨的选择会沿用到下一集。在片头结束时开启“自动跳过片头”，之后播放新的一集就会从这个位置开始。",
+    f2Title: "几乎什么都能播",
+    f2Body: "MKV 和 MP4、FLAC、AC-3 和 DTS 音轨、内嵌字幕：libmpv 和 FFmpeg 能处理别的播放器拒绝的文件。",
+    f3Title: "播客、电台、电视直播",
+    f3Body: "搜索 iTunes、fyyd、Radio Browser、SomaFM、iptv-org 等，一键订阅节目或收藏电台。",
+    f4Title: "需要时离线播放",
+    f4Body: "出行前可下载单个文件或整个文件夹。开启仅 Wi-Fi 联网后，应用会在使用移动数据前请求确认。",
+    f5Title: "为遥控器设计",
+    f5Body: "同一个应用可以运行在 Android TV 上，每一行、每个按钮都能用方向键到达。",
+    f6Title: "海报与演员",
+    f6Body: "查看电影和剧集的海报、剧情简介和演员表。添加 TMDB API 密钥后还可获取更多信息。",
+    f7Title: "从上次停下的地方继续",
+    f7Body: "每个文件都记得播放位置，最近播放的内容就在首页。",
+    f8Title: "跳过静音",
+    f8Body: "可选的本地分析会找出静音和没有人声的部分，让整个文件夹只播放说话的内容。",
+    cliTitle: "也是一个终端播放器",
+    cliBody: "可用熟悉的 MPlayer 选项和快捷键播放文件，播放列表结束后自动退出。",
+    dlEyebrow: "下载",
+    dlTitle: "免费下载，支持应用内更新",
+    dlBody: "在“设置 › 关于 › 检查更新”中查看新版本，也可在终端运行 fcsplayer -upgrade。",
+    releaseNotes: "发行说明与旧版本",
+    footerLeft: "fcsplayer。无需注册播放器账号。"
+  }
+};
+
+const ui = {
+  en: {
+    downloadFor: p => `Download for ${p}`,
+    get: size => `Download · ${size}`,
+    getPlain: "Download",
+    yours: "Your device",
+    version: (v, d) => `Version ${v}, released ${d}`,
+    android: { name: "Android", note: "Phones, tablets and Android TV. 64-bit ARM, Android 7 or newer." },
+    linux: { name: "Linux", note: "AppImage for x86-64. Needs libmpv: mpv-libs on Fedora, libmpv2 on Debian and Ubuntu." },
+    windows: { name: "Windows", note: "Installer for Windows 10 and 11, 64-bit. No administrator rights needed." }
+  },
+  zh: {
+    downloadFor: p => `下载 ${p} 版`,
+    get: size => `下载 · ${size}`,
+    getPlain: "下载",
+    yours: "你的设备",
+    version: (v, d) => `版本 ${v}，发布于 ${d}`,
+    android: { name: "Android", note: "手机、平板和 Android TV。64 位 ARM，Android 7 及以上。" },
+    linux: { name: "Linux", note: "x86-64 的 AppImage。需要 libmpv：Fedora 装 mpv-libs，Debian 和 Ubuntu 装 libmpv2。" },
+    windows: { name: "Windows", note: "适用于 64 位 Windows 10 和 11 的安装程序，无需管理员权限。" }
+  }
+};
+
+let release = null;
+const releaseRepo = "naihe2010/fcsplayer-releases";
+const releasePage = `https://github.com/${releaseRepo}/releases/latest`;
+const assetPatterns = {
+  android: name => name.includes("arm64-v8a") && name.endsWith(".apk"),
+  linux: name => name.endsWith("-x86_64.AppImage"),
+  windows: name => name.endsWith("-windows-x64-setup.exe")
+};
+
+async function loadRelease() {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${releaseRepo}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json" }
+    });
+    if (!response.ok) return;
+    const json = await response.json();
+    const assets = {};
+    for (const key of Object.keys(assetPatterns)) {
+      const found = json.assets.find(a => assetPatterns[key](a.name));
+      if (found) assets[key] = { file: found.name, size: `${Math.round(found.size / 1048576)} MiB`, url: found.browser_download_url };
+    }
+    release = {
+      version: json.tag_name.replace(/^v/, ""),
+      date: json.published_at.slice(0, 10),
+      page: json.html_url,
+      assets
+    };
+    renderDownloads();
+  } catch (e) {}
+}
+
+function detectPlatform() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return "android";
+  if (/Windows/i.test(ua)) return "windows";
+  if (/Linux|X11/i.test(ua)) return "linux";
+  return null;
+}
+const yourPlatform = detectPlatform();
+
+const english = {};
+document.querySelectorAll("[data-i18n]").forEach(el => { english[el.dataset.i18n] = el.textContent; });
+document.querySelectorAll("[data-i18n-html]").forEach(el => { english[el.dataset.i18nHtml] = el.innerHTML; });
+document.querySelectorAll("[data-i18n-label]").forEach(el => { english[el.dataset.i18nLabel] = el.getAttribute("aria-label"); });
+strings.en = english;
+
+let lang = "en";
+
+function renderDownloads() {
+  const t = ui[lang];
+  const order = ["android", "linux", "windows"];
+  if (yourPlatform) order.sort((a, b) => (b === yourPlatform) - (a === yourPlatform));
+  const box = document.getElementById("downloads");
+  box.innerHTML = "";
+  for (const key of order) {
+    const asset = release && release.assets[key];
+    const row = document.createElement("div");
+    row.className = "dl" + (key === yourPlatform ? " is-yours" : "");
+    row.innerHTML = `
+      <h3>${t[key].name}${key === yourPlatform ? `<span class="yours-tag">${t.yours}</span>` : ""}</h3>
+      <div class="dl-meta">
+        <div class="dl-note">${t[key].note}</div>
+        <div class="dl-file">${asset ? asset.file : ""}</div>
+      </div>
+      <a class="dl-get" href="${asset ? asset.url : releasePage}">${asset ? t.get(asset.size) : t.getPlain}</a>`;
+    box.appendChild(row);
+  }
+  document.getElementById("release-version").textContent = release ? t.version(release.version, release.date) : "";
+  if (release) document.getElementById("release-notes").href = release.page;
+
+  const targetAsset = yourPlatform && release && release.assets[yourPlatform];
+  const cta = document.getElementById("cta");
+  document.getElementById("cta-label").textContent = yourPlatform ? t.downloadFor(t[yourPlatform].name) : t.getPlain;
+  document.getElementById("cta-meta").textContent = targetAsset ? `${release.version} · ${targetAsset.size}` : "";
+  cta.href = targetAsset ? targetAsset.url : "#download";
+}
+
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
+  const dict = strings[next];
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = dict[el.dataset.i18n] ?? strings.en[el.dataset.i18n]; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = dict[el.dataset.i18nHtml] ?? strings.en[el.dataset.i18nHtml]; });
+  document.querySelectorAll("[data-i18n-label]").forEach(el => { el.setAttribute("aria-label", dict[el.dataset.i18nLabel]); });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === next)));
+  try { localStorage.setItem("fcs-lang", next); } catch (e) {}
+  renderDownloads();
+}
+
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+let saved = null;
+try { saved = localStorage.getItem("fcs-lang"); } catch (e) {}
+setLang(saved || (navigator.language && navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en"));
+
+loadRelease();
+</script>
+</body>
+</html>
